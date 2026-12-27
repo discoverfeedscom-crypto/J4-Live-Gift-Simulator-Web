@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J4 Live Gift Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:white;font-family:Arial,sans-serif}
+header{padding:12px;text-align:center;background:#171724}
+h1{margin:4px;font-size:23px;color:#20e9a0}
+.status{color:#ff5555;font-weight:bold}
+main{max-width:900px;margin:auto;padding:10px}
+.scene{position:relative;overflow:hidden;border:2px solid #20e9a0;border-radius:14px;background:#242438}
+.scene img{width:100%;display:block;min-height:230px;object-fit:contain}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.live{position:absolute;top:10px;left:10px;background:red;padding:6px 10px;border-radius:7px;font-weight:bold}
+.light{position:absolute;top:10px;right:10px;background:#fff;color:#111;padding:7px;border-radius:50%;box-shadow:0 0 18px white}
+.message{position:absolute;bottom:12px;left:5%;width:90%;text-align:center;background:#000c;padding:12px;border-radius:10px;font-weight:bold;font-size:17px}
+.effect{position:absolute;top:40%;left:0;width:100%;text-align:center;font-size:48px;animation:pop 1s ease-in-out infinite alternate}
+@keyframes pop{to{transform:scale(1.3)}}
+.panel{background:#1d1d2b;padding:13px;border-radius:12px;margin-top:12px}
+input,button{font-size:15px;border:0;border-radius:8px;padding:11px}
+input{width:100%;margin:5px 0;background:#fff;color:#111}
+button{background:#20d99a;color:#071b14;font-weight:bold;cursor:pointer}
+.gifts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gifts button{background:#292b42;color:white;border:1px solid #555;text-align:left}
+.gifts button:active{background:#20d99a;color:#111}
+.small{font-size:12px;color:#bbb}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#leaderboard{padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+<h1>J4 LIVE GIFT SIMULATOR</h1>
+<div class="status">● LIVE NOW</div>
+</header>
+<main>
+<div class="scene">
+<img src="IMG-20261224-WA0043.webp" alt="J4 livestream scene">
+<div class="overlay">
+<div class="live">● LIVE</div>
+<div class="light">💡</div>
+<div class="effect" id="effect"></div>
+<div class="message" id="message">Welcome to J4's LIVE! Send a gift!</div>
+</div>
+</div>
+
+<div class="panel">
+<h3>🎥 LIVE CONTROL</h3>
+<input id="sender" placeholder="Enter gifter's name">
+<div class="stats">
+<div>🪙 Coins: <b id="coins">0</b></div>
+<div>🏆 Top Gifter: <b id="top">None</b></div>
+</div>
+</div>
+
+<div class="panel">
+<h3>🎁 SEND A GIFT</h3>
+<div class="gifts" id="gifts"></div>
+</div>
+
+<div class="panel">
+<h3>🏆 TOP GIFTERS</h3>
+<ol id="leaderboard"><li>No gifts yet</li></ol>
+</div>
+<div class="panel">
+<h3>🎮 SIMULATOR CONTROLS</h3>
+<button onclick="resetGame()">Reset LIVE</button>
+<p class="small">This is a local simulation. Gifts use virtual coins and do not send real TikTok gifts.</p>
+</div>
+</main>
+<script>
+const giftData=[
+["🌹","Rose",1,"Awww Rose! Webale nyo [NAME]! You made J4 blush!","🌹 💕","J4 holds rose to chest, shy smile, hearts float and blushes."],
+["❤️","Heart Me",1,"Heart Me from [NAME]! You are my real family!","❤️ 💋","J4 holds a glowing heart, puts hand on heart and blows a kiss."],
+["🎵","TikTok",1,"TikTok gift! [NAME] you are too much! Let's go!","🎵 💃","J4 performs a quick 3-second TikTok dance and points at camera."],
+["🎮","GG",1,"GG! Good Game [NAME]! You understood the assignment!","🎮 👍","J4 makes the GG hand sign and victory pose."],
+["🧙","Garden Gnome",1,"Eh! Gnome from [NAME]! J4 now has a guard at his house!","🧙 👋","J4 laughs. A gnome appears beside the trailer house and waves."],
+["🔥","Flame Heart",1,"Flame Heart! [NAME] you set my heart on FIRE!","🔥 ❤️","J4 fans himself with fire around him. We are on FIRE chat!"],
+["⚡","Lightning Bolt",1,"LIGHTNING! [NAME] you shocked J4! POWER UP!","⚡ ⚡","J4 shakes from an electric shock. Lightning flashes and energy increases."],
+["🏋️","Weights",1,"Weights! [NAME] wants J4 to be strong! Let's lift!","🏋️ 💪","J4 lifts a dumbbell and shows his muscles."],
+["🫰","Finger Heart",5,"Finger Heart from [NAME]! You love me? I love you more!","🫰 💗","J4 makes a finger heart, winks and sends love."],
+["🦕","Baby Dino",10,"A DINO! [NAME] gave J4 a baby dino! What's his name chat?","🦕 💚","Baby dino appears, follows J4 and gets petted."],
+["🌹","Rosa Red Rose",10,"Rosa! Big Rose from [NAME]! This is not small, this is LOVE!","🌹 🌹","J4 smells a big rose, petals fall and he bows."],
+["😎","Neon Sunglasses",199,"SUNGLASSES! [NAME] you made J4 a STAR! Too cool!","😎 ✨","J4 puts on neon sunglasses and strikes a celebrity pose."],
+["🐶","Corgi",299,"CORGI! [NAME] gave J4 a dog! J4 is not alone again!","🐶 ❤️","Corgi runs in, barks and J4 hugs it. It stays beside J4."],
+["💸","Money Gun",500,"MONEY GUN! [NAME]! MONEY IS RAINING! J4 IS RICH!","💸 💵 💵","Money rains from the sky. J4 catches it, throws it up and dances."],
+["🌌","Galaxy",1000,"GALAXY!!! [NAME] YOU ARE A LEGEND! YOU SENT J4 TO SPACE!","🌌 🎆 ✨","Purple sky, fireworks and a 10-second celebration."],
+["🦁","Lion",29999,"LION!!!! [NAME]! YOU CHANGED MY LIFE! J4 IS NOW KING OF KAMPALA!","🦁 👑 ✨","Lion runs across screen and roars. J4 gets a gold chain, new clothes, golden confetti and happy tears. Gifter becomes top gifter for the day."]
+];
+
+let total=0, energy=0, scores={}, corgi=false, lionTop="";
+const gifts=document.getElementById("gifts");
+giftData.forEach((g,i)=>{
+let b=document.createElement("button");
+b.innerHTML=`${g[0]} ${g[1]}<br><span class="small">${g[2].toLocaleString()} coins</span>`;
+b.onclick=()=>sendGift(i);
+gifts.appendChild(b);
+});
+
+function sendGift(i){
+const name=document.getElementById("sender").value.trim()||"My Friend";
+const g=giftData[i];
+total+=g[2];
+scores[name]=(scores[name]||0)+g[2];
+if(i===6)energy++;
+if(i===12)corgi=true;
+if(i===15)lionTop=name;
+document.getElementById("coins").textContent=total.toLocaleString();
+document.getElementById("message").textContent=g[3].replaceAll("[NAME]",name);
+document.getElementById("effect").textContent=g[4]+(corgi?" 🐶":"");
+renderBoard();
+if(i===14)document.body.style.background="#24133d";
+}
+
+function renderBoard(){
+const board=document.getElementById("leaderboard");
+board.innerHTML="";
+Object.entries(scores).sort((a,b)=>b[1]-a[1]).slice(0,10).forEach(([n,s])=>{
+let li=document.createElement("li");
+li.textContent=n+" — "+s.toLocaleString()+" coins";
+board.appendChild(li);
+});
+const leader=lionTop||Object.entries(scores).sort((a,b)=>b[1]-a[1])[0]?.[0]||"None";
+document.getElementById("top").textContent=leader;
+}
+
+function resetGame(){
+if(!confirm("Reset the LIVE and clear all scores?"))return;
+total=0;energy=0;scores={};corgi=false;lionTop="";
+document.getElementById("coins").textContent="0";
+document.getElementById("message").textContent="Welcome to J4's LIVE! Send a gift!";
+document.getElementById("effect").textContent="";
+document.getElementById("top").textContent="None";
+document.getElementById("leaderboard").innerHTML="<li>No gifts yet</li>";
+document.body.style.background="#101018";
+}
+</script>
+</body>
+</html>
