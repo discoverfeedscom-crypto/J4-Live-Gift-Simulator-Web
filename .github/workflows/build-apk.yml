@@ -1,0 +1,88 @@
+
+name: Build J4 Live Gift Simulator APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check simulator files
+        run: |
+          test -f index.html
+          test -f IMG-20261224-WA0043.webp
+
+      - name: Prepare application
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          cp IMG-20261224-WA0043.webp www/IMG-20261224-WA0043.webp
+
+          cat > package.json <<'EOF'
+          {
+            "name": "j4-live-gift-simulator",
+            "version": "1.0.0",
+            "private": true
+          }
+          EOF
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.discoverfeeds.j4livegift",
+            "appName": "J4 Live Gift Simulator",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: Install Capacitor
+        run: |
+          npm install @capacitor/core@6.2.1 @capacitor/android@6.2.1
+          npm install --save-dev @capacitor/cli@6.2.1
+
+      - name: Set up Android SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: J4-Live-Gift-Simulator-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
